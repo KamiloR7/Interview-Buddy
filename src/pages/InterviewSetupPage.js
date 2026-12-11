@@ -161,8 +161,9 @@ function InterviewSetupPage({
   const [availabilityError, setAvailabilityError] = useState("");
   const [metadataGeneration, setMetadataGeneration] = useState(0);
 
+  const hasPracticeGoalPrerequisites = Boolean(jobRole && experienceLevel);
   const hasCompleteSetup = Boolean(
-    selectedMode && jobRole && experienceLevel && selectedPracticeGoals.length > 0
+    selectedMode && hasPracticeGoalPrerequisites && selectedPracticeGoals.length > 0
   );
 
   const modeDetails =
@@ -1165,25 +1166,24 @@ function InterviewSetupPage({
             {/* Practice goals */}
             <fieldset
               className="practiceGoalFieldset setupSection"
+              aria-labelledby="practiceGoalsLabel"
+              aria-describedby="practiceGoalsInstruction"
               disabled={
                 isLoadingOptions ||
                 Boolean(optionsError) ||
-                !jobRole ||
-                !experienceLevel
+                !hasPracticeGoalPrerequisites
               }
             >
               <div className="setupSectionHeading">
                 <div>
-                  <legend className="setupSectionLabel">
+                  <legend id="practiceGoalsLabel" className="setupSectionLabel">
                     Practice Goals
                   </legend>
 
-                  <p>
-                    {!jobRole
-                      ? "Select a job role first."
-                      : !experienceLevel
-                        ? "Select an experience level to see available topics."
-                        : "Choose one or more topics available for this session."}
+                  <p id="practiceGoalsInstruction">
+                    {hasPracticeGoalPrerequisites
+                      ? "Choose one or more topics available for this session."
+                      : "Select a job role and experience level to see available practice goals."}
                   </p>
                 </div>
 
@@ -1196,7 +1196,7 @@ function InterviewSetupPage({
               </div>
 
               <div className="practiceGoalSelector">
-                {setupOptions.tags.map(
+                {hasPracticeGoalPrerequisites && setupOptions.tags.map(
                   (tag) => {
                     const isSelected =
                       selectedPracticeGoals.includes(

@@ -701,6 +701,54 @@ describe(
       }
     );
 
+    test("hides goals until both role and experience are selected", async () => {
+      // Metadata can include goals before the user selects the prerequisites.
+      interviewService.getSetupOptions.mockResolvedValue(configuredSetupOptions);
+      renderPage();
+
+      const goals = screen.getByRole("group", { name: "Practice Goals" });
+      const goal = { name: "Data Structures" };
+      const instruction = "Select a job role and experience level to see available practice goals.";
+      await waitForSetupOptions();
+
+      expect(goals).toHaveAccessibleDescription(instruction);
+      expect(goals).toBeDisabled();
+      expect(screen.queryByRole("button", goal)).not.toBeInTheDocument();
+
+      await selectSoftwareEngineer();
+      expect(goals).toHaveAccessibleDescription(instruction);
+      expect(screen.queryByRole("button", goal)).not.toBeInTheDocument();
+
+      await selectIntermediateExperience();
+      expect(goals).toBeEnabled();
+      expect(screen.getByRole("button", goal)).toBeEnabled();
+      expect(goals).toHaveAccessibleDescription(
+        "Choose one or more topics available for this session."
+      );
+    });
+
+    test("changing experience clears the selected goals and shows the new topics", async () => {
+      interviewService.getSetupOptions.mockImplementation(async (_mode, { experienceLevel }) =>
+        experienceLevel === "Beginner"
+          ? { ...configuredSetupOptions, tags: ["testing"] }
+          : configuredSetupOptions
+      );
+      renderPage();
+      await selectSoftwareEngineer();
+      await selectIntermediateExperience();
+      userEvent.click(screen.getByRole("button", { name: "Data Structures" }));
+      expect(screen.getByRole("button", { name: "Data Structures" }))
+        .toHaveAttribute("aria-pressed", "true");
+
+      userEvent.selectOptions(screen.getByLabelText("Experience Level"), "Beginner");
+
+      expect(await screen.findByRole("button", { name: "Testing" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Testing" }))
+        .toHaveAttribute("aria-pressed", "false");
+      expect(screen.queryByRole("button", { name: "Data Structures" }))
+        .not.toBeInTheDocument();
+    });
+
     test(
       "selects and deselects practice goal pills",
       async () => {
@@ -2014,6 +2062,7 @@ describe(
 
     
     test("changing the job role clears dependent experience and practice goals", async () => {
+      interviewService.getSetupOptions.mockResolvedValue(configuredSetupOptions);
       renderPage();
       await fillValidSetup();
 
