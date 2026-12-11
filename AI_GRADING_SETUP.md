@@ -20,6 +20,21 @@ The route does not import Firebase or an AI SDK directly. Firestore-specific beh
 
 Quiz Style continues to use deterministic grading through `POST /api/questions/:questionId/check`.
 
+## AI provider credentials
+
+The Anthropic provider reads its credential from the server-only Firestore document `serverConfig/ai`, using Firebase Admin credentials. Quiz Style does not require this document.
+
+### Set or rotate the Anthropic key
+
+Do not add the key to a `REACT_APP_*` variable, commit it, or pass it as a command-line argument. A trusted local shell can write the key with the project script:
+
+1. Configure `FIREBASE_PROJECT_ID` and approved Google Application Default Credentials for the backend in `server/.env` or the current shell. The account must have permission to update Firestore in that project.
+2. Provide the new key to the process as `ANTHROPIC_API_KEY` using your team's approved secret-entry method.
+3. From `server/`, run `npm run configure-ai -- --project <firebase-project-id>`. The script requires the explicit project to match `FIREBASE_PROJECT_ID`, merges only the `anthropicApiKey` field into `serverConfig/ai`, and never prints the key.
+4. Restart the API if an immediate change is needed. Running instances refresh their cached Firestore configuration within one minute.
+
+The command does not create an Anthropic key or grant Firebase access. An authorized team member must create the key in the team's Anthropic account and configure approved Firebase credentials first.
+
 ## Private grading data
 
 For Code Style and Theoretical Style questions, the React client sends only the public question ID, the candidate response, and optional session metadata. The backend reloads the full question through `QuestionRepository`, so `referenceAnswer`, `gradingCriteria`, and `evaluationInstructions` remain server-side.

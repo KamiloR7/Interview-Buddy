@@ -1,4 +1,3 @@
-
 {
   "name": "interview-buddy-server",
   "version": "0.1.0",
@@ -11,6 +10,7 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed": "node scripts/seedQuestions.js",
+    "configure-ai": "node scripts/configureAi.js",
     "apply-code-style-rubric": "node scripts/applyCodeStyleRubric.js",
     "set-role": "node scripts/setUserRole.js",
     "backfill-user-roles": "node scripts/backfillUserRoles.js",

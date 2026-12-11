@@ -143,7 +143,7 @@ AI_PROVIDER=anthropic
 ANTHROPIC_MODEL=claude-sonnet-4-6
 ```
 
-The Anthropic provider reads its credential from the private Firestore document `serverConfig/ai`. Quiz Style does not require that document.
+The Anthropic provider reads its credential from the server-only Firestore document `serverConfig/ai`. Quiz Style does not require that document. To set or rotate the key, use the `configure-ai` command described in [AI grading setup](AI_GRADING_SETUP.md); `ANTHROPIC_API_KEY` in `server/.env` is only an input to that one-time command, not the running provider's credential source.
 
 The backend uses Firebase Admin credentials. Point `GOOGLE_APPLICATION_CREDENTIALS` to a service-account JSON file **stored outside the repository**:
 
@@ -272,5 +272,5 @@ The production template describes how to publish the artifact from passing main-
 - **Firebase configuration error:** Confirm that the client `.env.local` contains the `REACT_APP_FIREBASE_*` values and restart the frontend dev server after changes.
 - **Authentication or Firestore errors:** Verify the Firebase project, enabled sign-in providers, and backend service-account credentials.
 - **API connection error:** Confirm the backend is running on port `5001` and `REACT_APP_API_BASE_URL` points to `http://localhost:5001/api`.
-- **AI evaluation unavailable:** Confirm that `ANTHROPIC_API_KEY`, `AI_PROVIDER`, and the selected model are configured in `server/.env`.
+- **AI evaluation unavailable:** Confirm that `AI_PROVIDER=anthropic` and the selected model are configured in `server/.env`, that `serverConfig/ai` contains `anthropicApiKey`, and that the backend's Firebase identity can read it. After rotating the Firestore key, the server refreshes its cached configuration within one minute.
 - **No interview questions available:** Verify that the selected Firebase project contains the question data and that the signed-in account can access the application.
