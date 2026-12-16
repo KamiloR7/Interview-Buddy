@@ -73,9 +73,9 @@ const questions = await questionRepository.findByMode(mode);
 
 The route does not know that the data came from Firestore.
 
-## 1. Create the Firestore database
+## Existing Firestore question schema
 
-In the Firebase console for the Interview Buddy project, enable **Cloud Firestore**. The backend currently expects a `questions` collection.
+For developer setup and Firebase access, follow [Run Interview Buddy locally](RUN_PROJECT.md). The existing project already contains the `questions` collection.
 
 Each question document can contain:
 
@@ -105,97 +105,15 @@ sessions/{sessionId}/responses/{questionId}
 
 That document layout is intentionally contained inside `FirestoreEvaluationRepository.js` so route code does not depend on it.
 
-## 2. Configure Firebase Admin
+## AI evaluation
 
-Create a Firebase/Google service account that can access Firestore. Keep the JSON credential **outside this repository**.
+See [AI grading](AI_GRADING_SETUP.md) for provider configuration and the private rubric schema.
 
-Copy the backend environment template only if `server/.env` is missing:
-
-```bash
-cd server
-cp .env.example .env
-```
-
-Set your project ID in `server/.env`:
-
-```env
-FIREBASE_PROJECT_ID=cpsc-491-90dd5
-```
-
-Then point `GOOGLE_APPLICATION_CREDENTIALS` to the service-account JSON in your shell.
-
-macOS/Linux:
-
-```bash
-export GOOGLE_APPLICATION_CREDENTIALS="/absolute/path/service-account.json"
-```
-
-Windows PowerShell:
-
-```powershell
-$env:GOOGLE_APPLICATION_CREDENTIALS="C:\path\service-account.json"
-```
-
-A hosted environment can instead provide `FIREBASE_SERVICE_ACCOUNT_JSON` as a secret environment variable. Do not put the service-account JSON in a committed `.env` file.
-
-## 3. Configure AI evaluation (optional for Firebase question retrieval)
-
-`evaluate.js` depends on the provider-independent `server/src/services/aiService.js`. Provider-specific SDK code is isolated under `server/src/services/providers/`. The current configured provider is Anthropic. Add these values to `server/.env`:
-
-```env
-AI_PROVIDER=anthropic
-ANTHROPIC_MODEL=claude-sonnet-4-6
-```
-
-The provider obtains its credential from the private Firestore document `serverConfig/ai`. Firebase-backed question retrieval and Quiz Style use the question catalog. See `AI_GRADING_SETUP.md` for the weighted grading schema and response contract.
-
-## 4. Install, test, and run the backend
-
-```bash
-cd server
-npm ci
-npm test -- --runInBand
-npm start
-```
-
-The Group 5 catalog is already seeded. For a separately approved seed, the script uses `QuestionRepository.upsertMany()` rather than calling Firestore directly. This keeps Firestore write behavior in the data-access layer as well.
-
-The API defaults to `http://localhost:5001` and exposes:
-
-- `GET /api/health`
-- `GET /api/questions?mode=Quiz%20Style&jobRole=...&experienceLevel=...&practiceGoals=...`
-- `POST /api/questions/:questionId/check` with `{ "answer": "..." }`
-- `POST /api/evaluate` with `{ "questionId": "...", "candidateResponse": "...", "metadata": { ... } }`
-
-## 5. Configure and run the React client
-
-From the repository root, copy the React environment template if `.env.local` is missing and fill in the Group 5 web app configuration:
-
-```bash
-cp .env.example .env.local
-```
-
-It should contain:
-
-```env
-REACT_APP_API_BASE_URL=http://localhost:5001/api
-REACT_APP_FIREBASE_PROJECT_ID=cpsc-491-90dd5
-```
-
-Then run:
-
-```bash
-npm ci
-npm start
-```
-
-Run the React client and the `server` process in separate terminals during development.
-
-## 6. Firestore security rules
+## Firestore security rules
 
 `firestore.rules` denies direct browser access because the application layer is responsible for database access. Firebase Admin on the backend uses IAM and does not depend on browser Firestore rules.
 
-When Firebase Authentication is implemented, token verification middleware can be placed in the Express application before protected routes. The React pages will still use the same service/API boundary and will not need direct Firestore knowledge.
+Protected Express routes verify Firebase ID tokens before repository access.
 
 ## Why this structure matters
 
