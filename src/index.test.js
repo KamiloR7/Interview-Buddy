@@ -11,9 +11,12 @@ afterEach(() => {
 });
 
 test("missing configuration displays a safe error before Firebase loads", () => {
+  const loadAuthStyles = jest.fn(() => ({}));
+  jest.doMock("./styles/auth.css", loadAuthStyles);
   const bootstrap = jest.fn();
   jest.doMock("./bootstrap", bootstrap);
   require("./index");
+  expect(loadAuthStyles).toHaveBeenCalled();
   expect(bootstrap).not.toHaveBeenCalled();
   const message = document.querySelector('[role="alert"]').textContent;
   expect(message).toContain("REACT_APP_FIREBASE_API_KEY");
