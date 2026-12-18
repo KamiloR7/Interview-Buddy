@@ -699,6 +699,9 @@ function InterviewSessionPage({
           : "Unable to evaluate your response. Please try again.";
 
       const userMessage =
+        error?.code === "EVALUATION_RESPONSE_INVALID"
+          ? "The returned evaluation could not be displayed safely. To avoid submitting twice, please continue or finish the session and check your saved results."
+          :
         error?.code === "DAILY_EVALUATION_LIMIT_EXCEEDED"
           ? "You have reached your daily AI evaluation limit. Your answer was not graded. Please return after the daily allowance resets."
           : error?.code === "EVALUATION_ATTEMPT_LIMIT"
@@ -709,7 +712,7 @@ function InterviewSessionPage({
             ? "We could not confirm whether your answer was graded. It has been saved for review; please continue to the next question."
             : error?.message || fallbackMessage;
 
-      if (["EVALUATION_REVIEW_REQUIRED", "EVALUATION_ATTEMPT_LIMIT"].includes(error?.code)) {
+      if (["EVALUATION_REVIEW_REQUIRED", "EVALUATION_RESPONSE_INVALID", "EVALUATION_ATTEMPT_LIMIT"].includes(error?.code)) {
         setEvaluationNeedsReview(true);
       }
 

@@ -75,7 +75,7 @@ function validateEvaluation(evaluation) {
     // A successful HTTP response may already have consumed an evaluation.
     // Do not present a fabricated score or invite an unsafe duplicate retry.
     const error = new Error("The AI evaluation response could not be displayed safely.");
-    error.code = "EVALUATION_REVIEW_REQUIRED";
+    error.code = "EVALUATION_RESPONSE_INVALID";
     throw error;
   }
 

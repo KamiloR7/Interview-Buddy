@@ -2627,6 +2627,7 @@ test(
 
     test.each([
       ["EVALUATION_REVIEW_REQUIRED", /could not confirm whether your answer was graded/i],
+      ["EVALUATION_RESPONSE_INVALID", /returned evaluation could not be displayed safely/i],
       ["EVALUATION_ATTEMPT_LIMIT", /question has reached its evaluation attempt limit/i],
     ])("prevents duplicate submission and false completion for %s", async (code, message) => {
       aiService.evaluateAnswer.mockRejectedValue(Object.assign(new Error("Backend failure"), { code }));

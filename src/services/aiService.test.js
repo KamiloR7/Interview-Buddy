@@ -69,7 +69,7 @@ test.each([
   "rejects malformed evaluation %# without false success or an automatic retry",
   async (evaluation) => {
     global.fetch.mockResolvedValue({ ok: true, json: async () => ({ evaluation }) });
-    await expect(evaluate()).rejects.toMatchObject({ code: "EVALUATION_REVIEW_REQUIRED" });
+    await expect(evaluate()).rejects.toMatchObject({ code: "EVALUATION_RESPONSE_INVALID" });
     expect(global.fetch).toHaveBeenCalledTimes(1);
   },
 );
@@ -81,7 +81,7 @@ test("treats invalid successful JSON as an uncertain evaluation", async () => {
       throw new Error("Invalid JSON");
     },
   });
-  await expect(evaluate()).rejects.toMatchObject({ code: "EVALUATION_REVIEW_REQUIRED" });
+  await expect(evaluate()).rejects.toMatchObject({ code: "EVALUATION_RESPONSE_INVALID" });
 });
 
 test.each([
