@@ -8,9 +8,10 @@ import { auth } from "../config/firebase";
  * from Firestore before calling the AI provider.
  */
 
-const API_BASE_URL = (
-  process.env.REACT_APP_API_BASE_URL || "http://localhost:5001/api"
-).replace(/\/$/, "");
+const API_BASE_URL = (process.env.REACT_APP_API_BASE_URL || "http://localhost:5001/api").replace(
+  /\/$/,
+  "",
+);
 
 async function getIdToken() {
   const user = auth.currentUser;
@@ -33,9 +34,7 @@ async function readJsonResponse(response) {
 
   if (!response.ok) {
     const message =
-      payload?.error ||
-      payload?.message ||
-      `AI evaluation request failed (${response.status}).`;
+      payload?.error || payload?.message || `AI evaluation request failed (${response.status}).`;
     const serviceError = new Error(message);
     serviceError.code = payload?.code || "ai-evaluation-error";
     serviceError.status = response.status;
@@ -45,6 +44,42 @@ async function readJsonResponse(response) {
   }
 
   return payload;
+}
+
+function validateEvaluation(evaluation) {
+  const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  const optionalList = (key, predicate) =>
+    evaluation[key] === undefined ||
+    (Array.isArray(evaluation[key]) && evaluation[key].every(predicate));
+  const isText = (value) => typeof value === "string";
+  const isCriterion = (value) =>
+    isObject(value) &&
+    isText(value.name) &&
+    isText(value.feedback) &&
+    Number.isFinite(value.awardedPoints) &&
+    Number.isFinite(value.maxPoints) &&
+    value.maxPoints >= 0 &&
+    value.awardedPoints >= 0 &&
+    value.awardedPoints <= value.maxPoints;
+
+  if (
+    !isObject(evaluation) ||
+    !Number.isFinite(evaluation.score) ||
+    evaluation.score < 0 ||
+    evaluation.score > 100 ||
+    !isText(evaluation.feedback) ||
+    !evaluation.feedback.trim() ||
+    !["strengths", "weaknesses", "suggestions"].every((key) => optionalList(key, isText)) ||
+    !optionalList("criterionResults", isCriterion)
+  ) {
+    // A successful HTTP response may already have consumed an evaluation.
+    // Do not present a fabricated score or invite an unsafe duplicate retry.
+    const error = new Error("The AI evaluation response could not be displayed safely.");
+    error.code = "EVALUATION_RESPONSE_INVALID";
+    throw error;
+  }
+
+  return evaluation;
 }
 
 export const aiService = {
@@ -85,10 +120,6 @@ export const aiService = {
 
     const payload = await readJsonResponse(response);
 
-    if (!payload?.evaluation) {
-      throw new Error("AI evaluation response was missing evaluation data.");
-    }
-
-    return payload.evaluation;
+    return validateEvaluation(payload?.evaluation);
   },
 };

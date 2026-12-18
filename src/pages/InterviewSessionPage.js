@@ -699,13 +699,20 @@ function InterviewSessionPage({
           : "Unable to evaluate your response. Please try again.";
 
       const userMessage =
-        error?.code === "AI_TEMPORARILY_UNAVAILABLE"
+        error?.code === "EVALUATION_RESPONSE_INVALID"
+          ? "The returned evaluation could not be displayed safely. To avoid submitting twice, please continue or finish the session and check your saved results."
+          :
+        error?.code === "DAILY_EVALUATION_LIMIT_EXCEEDED"
+          ? "You have reached your daily AI evaluation limit. Your answer was not graded. Please return after the daily allowance resets."
+          : error?.code === "EVALUATION_ATTEMPT_LIMIT"
+            ? "This question has reached its evaluation attempt limit. Please continue to the next question or finish the session."
+            : error?.code === "AI_TEMPORARILY_UNAVAILABLE"
           ? `The AI grader is temporarily busy. Your answer was not graded. Please try again in ${error.retryAfterSeconds || 5} seconds.`
           : error?.code === "EVALUATION_REVIEW_REQUIRED"
             ? "We could not confirm whether your answer was graded. It has been saved for review; please continue to the next question."
             : error?.message || fallbackMessage;
 
-      if (error?.code === "EVALUATION_REVIEW_REQUIRED") {
+      if (["EVALUATION_REVIEW_REQUIRED", "EVALUATION_RESPONSE_INVALID", "EVALUATION_ATTEMPT_LIMIT"].includes(error?.code)) {
         setEvaluationNeedsReview(true);
       }
 

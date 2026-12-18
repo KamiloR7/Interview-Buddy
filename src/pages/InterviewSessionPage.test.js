@@ -2625,6 +2625,38 @@ test(
         .not.toBeInTheDocument();
     });
 
+    test.each([
+      ["EVALUATION_REVIEW_REQUIRED", /could not confirm whether your answer was graded/i],
+      ["EVALUATION_RESPONSE_INVALID", /returned evaluation could not be displayed safely/i],
+      ["EVALUATION_ATTEMPT_LIMIT", /question has reached its evaluation attempt limit/i],
+    ])("prevents duplicate submission and false completion for %s", async (code, message) => {
+      aiService.evaluateAnswer.mockRejectedValue(Object.assign(new Error("Backend failure"), { code }));
+      renderPage({ selectedMode: "Code Style" });
+      await screen.findByText("Write a function that reverses an array.");
+      fireEvent.change(screen.getByLabelText("Your Response"), { target: { value: "return input.reverse();" } });
+      userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Score:\s*\d+\/100/i)).not.toBeInTheDocument();
+      expect(screen.getByRole("progressbar", { name: "Interview progress" })).toHaveAttribute("aria-valuenow", "0");
+      expect(aiService.evaluateAnswer).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: /Next Question|Finish Session/ })).toBeEnabled();
+    });
+
+    test("communicates the daily AI evaluation limit without showing a successful grade", async () => {
+      aiService.evaluateAnswer.mockRejectedValue(Object.assign(new Error("Budget exhausted"), { code: "DAILY_EVALUATION_LIMIT_EXCEEDED" }));
+      renderPage({ selectedMode: "Code Style" });
+      await screen.findByText("Write a function that reverses an array.");
+      fireEvent.change(screen.getByLabelText("Your Response"), { target: { value: "return input.reverse();" } });
+      userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+      expect(await screen.findByText(/reached your daily AI evaluation limit/i)).toBeInTheDocument();
+      expect(screen.getByLabelText("Your Response")).toHaveValue("return input.reverse();");
+      expect(screen.getByRole("progressbar", { name: "Interview progress" })).toHaveAttribute("aria-valuenow", "0");
+      expect(screen.queryByText(/Score:\s*\d+\/100/i)).not.toBeInTheDocument();
+    });
+
     test("retries failed Code evaluation with the original trimmed response", async () => {
       aiService.evaluateAnswer
         .mockRejectedValueOnce(new Error("Code evaluation temporarily unavailable."))
